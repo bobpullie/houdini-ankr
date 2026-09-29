@@ -109,3 +109,18 @@ for (int i = 0; i < n; i++) {
 }
 """
     assert count_vex_lines(code) == 8
+
+
+def test_comments_are_ignored():
+    r = analyze_vex('// f@height = floor_thickness\n/* v@N */\nf@a = 1;')
+    assert r["reads"] == [] and r["writes"] == ["a"]
+
+
+def test_addprim_primitive_type_is_not_an_attribute_read():
+    r = analyze_vex('int f = addprim(0, "polyline", a, b);')
+    assert "polyline" not in r["reads"]
+
+
+def test_set_and_add_attrib_functions_are_writes():
+    r = analyze_vex('setprimattrib(0, "height", f, t, "set"); addpointattrib(0, "mask", 0.0);')
+    assert r["writes"] == ["height", "mask"] and r["reads"] == []

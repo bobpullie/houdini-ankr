@@ -24,9 +24,14 @@ _READ_RE = re.compile(rf"{_TYPE_PREFIX}{_ATTRIB_NAME}")
 
 # point() / prim() / vertex() / detail() — first attrib argument is a read
 _POINT_FN_RE = re.compile(
-    r'(?:point|prim|vertex|detail|pointattrib|primattrib|vertexattrib|detailattrib)'
+    r'\b(?:point|prim|vertex|detail|pointattrib|primattrib|vertexattrib|detailattrib)'
     r'\s*\(\s*[^,]+,\s*"([^"]+)"',
 )
+# set*/add* attribute functions — the attribute-name argument is a write
+_FN_WRITE_RE = re.compile(
+    r'\b(?:set|add)(?:point|prim|vertex|detail)attrib\s*\(\s*[^,]+,\s*"([^"]+)"',
+)
+_COMMENT_RE = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 
 # group functions
 _GROUP_READ_RE = re.compile(
@@ -49,7 +54,8 @@ def analyze_vex(code: str) -> dict:
 
     Each list is sorted and deduplicated.
     """
-    writes_set = set()
+    code = _COMMENT_RE.sub("", code)
+    writes_set = set(_FN_WRITE_RE.findall(code))
     reads_set = set()
 
     # 1. writes (LHS: type@name = ...)
