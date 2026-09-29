@@ -1,8 +1,8 @@
 """hip filename → folder name conversion. Strips version indices.
 
 Used by the hip-workflow subcommands (`ankr track`, `ankr sync`) to map a
-versioned `.hip` filename (`KJI_Kr_House_v023.hip`) to a stable directory
-name under the KB (`KJI_Kr_House/`). Pure-Python, no Houdini deps.
+versioned `.hip` filename (`Village_House_v023.hip`) to a stable directory
+name under the KB (`Village_House/`). Pure-Python, no Houdini deps.
 """
 
 from __future__ import annotations

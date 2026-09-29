@@ -17,7 +17,7 @@ from .manifest import Manifest, load_manifest
 
 
 def safe_hda_id(hda_type: str) -> str:
-    """`bluei::KJI_SharpPoints_Bevel::1.2` → `bluei__KJI_SharpPoints_Bevel__1.2`.
+    """`studio::Studio_SharpPoints_Bevel::1.2` → `studio__Studio_SharpPoints_Bevel__1.2`.
 
     Filesystem-safe encoding using a double-underscore in place of `::`.
     Same convention as `ankr.used_by._safe_type_id`.

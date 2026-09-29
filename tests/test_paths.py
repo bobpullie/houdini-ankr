@@ -55,8 +55,8 @@ def test_endnode_doc_dir(tmp_path: Path) -> None:
 
 def test_hda_doc_dir(tmp_path: Path) -> None:
     cfg = _cfg(tmp_path)
-    assert paths.hda_doc_dir(cfg, "blueitems__KJI_GradientSlice__1.0") == (
-        tmp_path / "docs" / "ankr" / "custom_hda" / "blueitems__KJI_GradientSlice__1.0"
+    assert paths.hda_doc_dir(cfg, "studio__Studio_GradientSlice__1.0") == (
+        tmp_path / "docs" / "ankr" / "custom_hda" / "studio__Studio_GradientSlice__1.0"
     )
 
 

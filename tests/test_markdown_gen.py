@@ -5,7 +5,7 @@ from ankr.markdown_gen import render_segment_md, render_skeleton_md
 def _sample_segment():
     return {
         "segment_id": "seg_05_house_scatter",
-        "endnode": "/obj/KJI_Kr_House/OUT_houses",
+        "endnode": "/obj/Village_House/OUT_houses",
         "upstream_landmark": "seg_04 (density_field)",
         "downstream_landmark": "seg_06 (concave_filter)",
         "node_count": 2,
@@ -59,7 +59,7 @@ def test_segment_has_yaml_frontmatter():
 def test_segment_includes_id_and_endnode():
     md = render_segment_md(_sample_segment())
     assert "seg_05_house_scatter" in md
-    assert "/obj/KJI_Kr_House/OUT_houses" in md
+    assert "/obj/Village_House/OUT_houses" in md
 
 
 def test_segment_includes_data_meta():
@@ -99,8 +99,8 @@ def test_seed_42_in_output():
 
 def _sample_skeleton():
     return {
-        "endnode": "/obj/KJI_Kr_House/OUT_houses",
-        "hipfile_current": "KJI_Kr_House_v023.hip",
+        "endnode": "/obj/Village_House/OUT_houses",
+        "hipfile_current": "Village_House_v023.hip",
         "last_sync": "2026-04-08T14:23",
         "node_count_total": 487,
         "landmark_count": 4,

@@ -30,9 +30,9 @@ def _simple_chain() -> list[dict]:
     """2-node linear chain (HDA → null) — analog of OUT_KH_TERRAIN."""
     return [
         {
-            "name": "kh_terrain", "type": "blueitems::KH_Terrain::1.0",
+            "name": "kh_terrain", "type": "studio::KH_Terrain::1.0",
             "path": "/obj/KH_terrain/kh_terrain", "is_hda": True,
-            "hda_type": "blueitems::KH_Terrain::1.0",
+            "hda_type": "studio::KH_Terrain::1.0",
         },
         {
             "name": "OUT_KH", "type": "null", "path": "/obj/KH_terrain/OUT_KH",
@@ -46,9 +46,9 @@ def _simple_enriched() -> list[dict]:
         "seg_id": "seg_01_kh_terrain",
         "nodes": [
             {
-                "name": "kh_terrain", "type": "blueitems::KH_Terrain::1.0",
+                "name": "kh_terrain", "type": "studio::KH_Terrain::1.0",
                 "path": "/obj/KH_terrain/kh_terrain", "is_hda": True,
-                "hda_type": "blueitems::KH_Terrain::1.0",
+                "hda_type": "studio::KH_Terrain::1.0",
                 "kind": "data_transform", "flags": {},
                 "params_non_default": {}, "random_seeds": [],
             },
@@ -109,10 +109,10 @@ def test_first_track_creates_manifest_when_absent(tmp_path: Path):
     assert manifest.endnodes[0]["name"] == "OUT_KH"
     assert len(manifest.nodes) == 2
     assert manifest.nodes["/obj/KH_terrain/kh_terrain"]["flags"]["display"] is True
-    assert "blueitems::KH_Terrain::1.0" in manifest.hda_dependencies
+    assert "studio::KH_Terrain::1.0" in manifest.hda_dependencies
     assert (docs / "TEST_HIP" / "OUT_KH" / "skeleton.md").exists()
     assert (docs / "TEST_HIP" / "OUT_KH" / "segments" / "seg_01_kh_terrain.md").exists()
-    assert (docs / "custom_hda" / "blueitems__KH_Terrain__1.0" / "used_by.md").exists()
+    assert (docs / "custom_hda" / "studio__KH_Terrain__1.0" / "used_by.md").exists()
 
 
 def test_first_track_upserts_into_existing_manifest(tmp_path: Path):
@@ -178,7 +178,7 @@ def test_first_track_returns_commit_bundle_with_used_by_files(tmp_path: Path):
     bundle = result["commit_bundle"]
     assert bundle["message"].startswith("first track: TEST_HIP OUT_KH")
     assert any("TEST_HIP/" in p or "TEST_HIP\\" in p for p in bundle["paths"])
-    assert any("blueitems__KH_Terrain__1.0" in p for p in bundle["paths"])
+    assert any("studio__KH_Terrain__1.0" in p for p in bundle["paths"])
 
 
 def test_first_track_passes_through_landmark_branches(tmp_path: Path):
@@ -375,35 +375,35 @@ def test_first_track_returns_hda_cache_report(tmp_path: Path):
     docs = tmp_path / "docs"
     from ankr.manifest import Manifest, save_manifest
     cached = Manifest(
-        hipfile_name="bluei::Cached::1.0",
+        hipfile_name="studio::Cached::1.0",
         hipfile_current="cached.hdalc",
         kind="hda",
-        hda_type="bluei::Cached::1.0",
+        hda_type="studio::Cached::1.0",
         hda_modification_time=1000.0,
     )
-    save_manifest(cached, docs / "custom_hda" / "bluei__Cached__1.0" / "manifest.yaml")
+    save_manifest(cached, docs / "custom_hda" / "studio__Cached__1.0" / "manifest.yaml")
 
     chain = [
-        {"name": "cached_inst", "type": "bluei::Cached::1.0",
+        {"name": "cached_inst", "type": "studio::Cached::1.0",
          "path": "/obj/X/cached_inst", "is_hda": True,
-         "hda_type": "bluei::Cached::1.0"},
-        {"name": "missing_inst", "type": "bluei::Missing::1.0",
+         "hda_type": "studio::Cached::1.0"},
+        {"name": "missing_inst", "type": "studio::Missing::1.0",
          "path": "/obj/X/missing_inst", "is_hda": True,
-         "hda_type": "bluei::Missing::1.0"},
+         "hda_type": "studio::Missing::1.0"},
         {"name": "OUT_X", "type": "null", "path": "/obj/X/OUT_X",
          "is_hda": False, "hda_type": ""},
     ]
     enriched = [{
         "seg_id": "seg_01_cached_inst",
         "nodes": [
-            {"name": "cached_inst", "type": "bluei::Cached::1.0",
+            {"name": "cached_inst", "type": "studio::Cached::1.0",
              "path": "/obj/X/cached_inst", "is_hda": True,
-             "hda_type": "bluei::Cached::1.0",
+             "hda_type": "studio::Cached::1.0",
              "kind": "data_transform", "flags": {},
              "params_non_default": {}, "random_seeds": []},
-            {"name": "missing_inst", "type": "bluei::Missing::1.0",
+            {"name": "missing_inst", "type": "studio::Missing::1.0",
              "path": "/obj/X/missing_inst", "is_hda": True,
-             "hda_type": "bluei::Missing::1.0",
+             "hda_type": "studio::Missing::1.0",
              "kind": "data_transform", "flags": {},
              "params_non_default": {}, "random_seeds": []},
             {"name": "OUT_X", "type": "null", "path": "/obj/X/OUT_X",
@@ -430,15 +430,15 @@ def test_first_track_returns_hda_cache_report(tmp_path: Path):
         hashes_with_flags=hwf,
         docs_root=docs,
         hda_mtime_lookup={
-            "bluei::Cached::1.0":  1000.0,
-            "bluei::Missing::1.0": 9999.0,
+            "studio::Cached::1.0":  1000.0,
+            "studio::Missing::1.0": 9999.0,
         },
     )
     report = result["hda_cache_report"]
-    assert "bluei::Cached::1.0"  in report
-    assert "bluei::Missing::1.0" in report
-    assert report["bluei::Cached::1.0"]["status"]  == "fresh"
-    assert report["bluei::Missing::1.0"]["status"] == "missing"
+    assert "studio::Cached::1.0"  in report
+    assert "studio::Missing::1.0" in report
+    assert report["studio::Cached::1.0"]["status"]  == "fresh"
+    assert report["studio::Missing::1.0"]["status"] == "missing"
 
 
 # ---------- Card integration (hip-only subset) ----------

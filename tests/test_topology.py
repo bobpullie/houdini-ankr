@@ -101,7 +101,7 @@ def test_scan_kb_finds_hip_and_hda(tmp_path: Path) -> None:
     cfg = _cfg(tmp_path)
     docs = paths.docs_root(cfg)
     _make_hip_endnode(docs, "TheHipFile", "AI_EndNode", n_segments=3)
-    _make_hda(docs, "blueitems__Foo__1.0", n_segments=2)
+    _make_hda(docs, "studio__Foo__1.0", n_segments=2)
     scan = scan_kb(cfg)
     assert len(scan.units) == 2
     kinds = {u.kind for u in scan.units}

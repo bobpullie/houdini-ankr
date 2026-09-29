@@ -91,7 +91,7 @@ def render_used_by_md(target_id: str, references: list[dict]) -> str:
 
 
 def _safe_type_id(type_id: str) -> str:
-    """Filesystem-safe HDA type id: `bluei::X::1.0` → `bluei__X__1.0`."""
+    """Filesystem-safe HDA type id: `studio::X::1.0` → `studio__X__1.0`."""
     return type_id.replace("::", "__")
 
 

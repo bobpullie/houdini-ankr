@@ -916,7 +916,7 @@ def extract_and_dump(endnode_path: str, temp_dir: str) -> dict:
 def _lookup_hda_node_type(hda_type: str):
     """Resolve an HDA type name across node categories. `hou.nodeType(name)`
     alone returns None for category-scoped types like
-    `blueitems::KJI_OffsetExtrude::1.2`; category-aware lookup is required.
+    `studio::Studio_OffsetExtrude::1.2`; category-aware lookup is required.
     """
     import hou
     for cat in (

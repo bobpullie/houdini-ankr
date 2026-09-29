@@ -6,8 +6,8 @@ from ankr.manifest import (
 
 
 def test_create_empty_manifest():
-    m = Manifest(hipfile_name="KJI_Kr_House", hipfile_current="KJI_Kr_House_v023.hip")
-    assert m.hipfile_name == "KJI_Kr_House"
+    m = Manifest(hipfile_name="Village_House", hipfile_current="Village_House_v023.hip")
+    assert m.hipfile_name == "Village_House"
     assert m.endnodes == []
     assert m.nodes == {}
     assert m.hda_dependencies == []
@@ -15,18 +15,18 @@ def test_create_empty_manifest():
 
 def test_save_and_load_roundtrip(tmp_path: Path):
     m = Manifest(
-        hipfile_name="KJI_Kr_House",
-        hipfile_current="KJI_Kr_House_v023.hip",
-        hipfile_path="/test/projects/KJI_Kr_House_v023.hip",
+        hipfile_name="Village_House",
+        hipfile_current="Village_House_v023.hip",
+        hipfile_path="/test/projects/Village_House_v023.hip",
         houdini_version="21.0.596",
     )
     m.add_endnode(
         name="OUT_houses",
-        path="/obj/KJI_Kr_House/OUT_houses",
+        path="/obj/Village_House/OUT_houses",
         skeleton="OUT_houses/skeleton.md",
     )
     m.upsert_node(
-        path="/obj/KJI_Kr_House/scatter_houses",
+        path="/obj/Village_House/scatter_houses",
         type_="scatter",
         hash_="a3f8c1",
         referenced_by=["OUT_houses/seg_05"],
@@ -37,11 +37,11 @@ def test_save_and_load_roundtrip(tmp_path: Path):
     save_manifest(m, target)
 
     loaded = load_manifest(target)
-    assert loaded.hipfile_name == "KJI_Kr_House"
+    assert loaded.hipfile_name == "Village_House"
     assert len(loaded.endnodes) == 1
     assert loaded.endnodes[0]["name"] == "OUT_houses"
-    assert "/obj/KJI_Kr_House/scatter_houses" in loaded.nodes
-    assert loaded.nodes["/obj/KJI_Kr_House/scatter_houses"]["hash"] == "a3f8c1"
+    assert "/obj/Village_House/scatter_houses" in loaded.nodes
+    assert loaded.nodes["/obj/Village_House/scatter_houses"]["hash"] == "a3f8c1"
     assert "kji::village_split::1.0" in loaded.hda_dependencies
 
 
@@ -55,7 +55,7 @@ def test_upsert_existing_node_replaces_hash(tmp_path: Path):
 
 def test_upsert_with_flags_persists_through_roundtrip(tmp_path: Path):
     m = Manifest(hipfile_name="X", hipfile_current="X.hip")
-    m.upsert_node("/obj/n", "bluei::X::1.0", "h1", ["OUT_x/seg_01"],
+    m.upsert_node("/obj/n", "studio::X::1.0", "h1", ["OUT_x/seg_01"],
                   flags={"bypass": True, "display": False})
     assert m.nodes["/obj/n"]["flags"]["bypass"] is True
 
@@ -165,24 +165,24 @@ def test_kind_field_defaults_to_hip():
 
 def test_hda_manifest_roundtrip_preserves_modification_time(tmp_path: Path):
     m = Manifest(
-        hipfile_name="bluei::KJI_SharpPoints_Bevel::1.2",
-        hipfile_current="sop_bluei.KJI_SharpPoints_Bevel.1.2.hdalc",
-        hipfile_path="/test/hda/sop_bluei.KJI_SharpPoints_Bevel.1.2.hdalc",
+        hipfile_name="studio::Studio_SharpPoints_Bevel::1.2",
+        hipfile_current="sop_studio.Studio_SharpPoints_Bevel.1.2.hdalc",
+        hipfile_path="/test/hda/sop_studio.Studio_SharpPoints_Bevel.1.2.hdalc",
         houdini_version="21.0.671",
         kind="hda",
-        hda_type="bluei::KJI_SharpPoints_Bevel::1.2",
+        hda_type="studio::Studio_SharpPoints_Bevel::1.2",
         hda_modification_time=1696789012.345,
         internal_endnode="output0",
         internal_segments=[
-            {"id": "seg_01_KJI_Find_sharp_Points", "node_count": 4},
+            {"id": "seg_01_Studio_Find_sharp_Points", "node_count": 4},
         ],
         nested_hdas=[],
     )
     m.upsert_node(
-        "KJI_Find_sharp_Points",
+        "Studio_Find_sharp_Points",
         "attribwrangle",
         "h_kfsp",
-        ["internal/seg_01_KJI_Find_sharp_Points"],
+        ["internal/seg_01_Studio_Find_sharp_Points"],
         flags={"bypass": False, "lock": False, "template": False,
                "display": False, "render": False},
     )
@@ -191,16 +191,16 @@ def test_hda_manifest_roundtrip_preserves_modification_time(tmp_path: Path):
 
     loaded = load_manifest(target)
     assert loaded.kind == "hda"
-    assert loaded.hda_type == "bluei::KJI_SharpPoints_Bevel::1.2"
+    assert loaded.hda_type == "studio::Studio_SharpPoints_Bevel::1.2"
     assert loaded.hda_modification_time == 1696789012.345
     assert loaded.internal_endnode == "output0"
     assert loaded.internal_segments == [
-        {"id": "seg_01_KJI_Find_sharp_Points", "node_count": 4},
+        {"id": "seg_01_Studio_Find_sharp_Points", "node_count": 4},
     ]
     assert loaded.nested_hdas == []
-    assert "KJI_Find_sharp_Points" in loaded.nodes
-    assert loaded.nodes["KJI_Find_sharp_Points"]["referenced_by"] == [
-        "internal/seg_01_KJI_Find_sharp_Points"
+    assert "Studio_Find_sharp_Points" in loaded.nodes
+    assert loaded.nodes["Studio_Find_sharp_Points"]["referenced_by"] == [
+        "internal/seg_01_Studio_Find_sharp_Points"
     ]
 
 
@@ -208,8 +208,8 @@ def test_legacy_hip_manifest_without_kind_loads_as_hip(tmp_path: Path):
     """An older manifest.yaml on disk that predates the kind field must
     still load and report kind=='hip'."""
     legacy_yaml = """\
-hipfile_name: KJI_X
-hipfile_current: KJI_X_v001.hip
+hipfile_name: Studio_X
+hipfile_current: Studio_X_v001.hip
 last_sync: 2026-04-01T00:00
 houdini_version: 21.0.0
 endnodes:
@@ -250,10 +250,10 @@ def test_hda_manifest_roundtrip_preserves_spare_parameters_schema(tmp_path: Path
          "type": "Toggle", "num_components": 1, "default": 0},
     ]
     m = Manifest(
-        hipfile_name="bluei::KJI_Test::1.0",
-        hipfile_current="sop_bluei.KJI_Test.1.0.hdalc",
+        hipfile_name="studio::Studio_Test::1.0",
+        hipfile_current="sop_studio.Studio_Test.1.0.hdalc",
         kind="hda",
-        hda_type="bluei::KJI_Test::1.0",
+        hda_type="studio::Studio_Test::1.0",
         spare_parameters_schema=schema,
     )
     target = tmp_path / "manifest.yaml"

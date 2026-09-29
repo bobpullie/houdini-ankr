@@ -4,7 +4,7 @@ from ankr.hipname import hip_to_folder
 
 
 def test_strip_v_index():
-    assert hip_to_folder("KJI_Kr_House_v023.hip") == "KJI_Kr_House"
+    assert hip_to_folder("Village_House_v023.hip") == "Village_House"
 
 
 def test_strip_three_digit_index():
@@ -28,9 +28,9 @@ def test_hiplc_extension():
 
 
 def test_path_input():
-    assert hip_to_folder("E:/projects/KJI_Kr_House_v023.hip") == "KJI_Kr_House"
+    assert hip_to_folder("E:/projects/Village_House_v023.hip") == "Village_House"
 
 
 def test_double_underscore():
     # Edge case: name itself contains _v, not version
-    assert hip_to_folder("KJI_v_test_v005.hip") == "KJI_v_test"
+    assert hip_to_folder("Studio_v_test_v005.hip") == "Studio_v_test"

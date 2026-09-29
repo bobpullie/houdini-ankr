@@ -43,7 +43,7 @@ def _hda_manifest() -> Manifest:
         kind="hda",
         hipfile_name="test",
         hipfile_current="test.hip",
-        hda_type="bluei::TestBevel::1.0",
+        hda_type="studio::TestBevel::1.0",
         internal_segments=[
             {"id": "01", "segment": "seg_001", "nodes": ["detect_sharp"]},
             {"id": "02", "segment": "seg_002", "nodes": ["polybevel1"]},
@@ -55,7 +55,7 @@ def _hda_manifest() -> Manifest:
         spare_parameters_schema=[
             {"name": "angle", "type": "float", "default": "45", "label": "Bevel Angle"}
         ],
-        nested_hdas=["bluei::OtherHDA::1.0"],
+        nested_hdas=["studio::OtherHDA::1.0"],
         hda_dependencies=[],
         endnodes=[],
         last_sync="2026-04-09T14:23",
@@ -68,7 +68,7 @@ def test_build_card_input_hda():
         kind="hda",
         hipfile_name="test",
         hipfile_current="test.hip",
-        hda_type="bluei::TestBevel::1.0",
+        hda_type="studio::TestBevel::1.0",
         internal_segments=[{"id": "s1", "segment": "seg_001", "nodes": ["n1", "n2"]}],
         nodes={"n1": {"type": "bevel", "hash": "h1", "flags": {}}, "n2": {"type": "poly", "hash": "h2", "flags": {}}},
         spare_parameters_schema=[{"name": "angle", "type": "float", "default": "0.1"}],
@@ -82,7 +82,7 @@ def test_build_card_input_hda():
     input_card = build_card_input(manifest, narratives, vocab)
 
     assert input_card.kind == "hda"
-    assert input_card.id == "bluei::TestBevel::1.0"
+    assert input_card.id == "studio::TestBevel::1.0"
     assert len(input_card.segments) == 1
     assert input_card.segments[0]["slug"] == "s1"
     assert input_card.segments[0]["narrative_first_line"] == "Apply bevel"
@@ -168,29 +168,29 @@ def test_compute_input_hash_sensitive_to_vocab_version():
 
 def test_should_skip_hash_match_and_file_exists(tmp_path: Path):
     """Hash matches stored + card files exist → skip."""
-    hda_dir = tmp_path / "custom_hda" / "bluei__TestBevel__1.0"
+    hda_dir = tmp_path / "custom_hda" / "studio__TestBevel__1.0"
     hda_dir.mkdir(parents=True)
     (hda_dir / "card.yaml").write_text("dummy", encoding="utf-8")
     (hda_dir / "map.yaml").write_text("dummy", encoding="utf-8")
     (hda_dir / ".card_input_hash").write_text("abc123", encoding="utf-8")
-    assert should_skip_haiku(tmp_path, "bluei::TestBevel::1.0", "abc123", kind="hda") is True
+    assert should_skip_haiku(tmp_path, "studio::TestBevel::1.0", "abc123", kind="hda") is True
 
 
 def test_should_skip_hash_match_but_file_missing(tmp_path: Path):
     """Hash matches but card.yaml doesn't exist → force render."""
-    hda_dir = tmp_path / "custom_hda" / "bluei__TestBevel__1.0"
+    hda_dir = tmp_path / "custom_hda" / "studio__TestBevel__1.0"
     hda_dir.mkdir(parents=True)
     (hda_dir / ".card_input_hash").write_text("abc123", encoding="utf-8")
-    assert should_skip_haiku(tmp_path, "bluei::TestBevel::1.0", "abc123", kind="hda") is False
+    assert should_skip_haiku(tmp_path, "studio::TestBevel::1.0", "abc123", kind="hda") is False
 
 
 def test_should_skip_hash_differs(tmp_path: Path):
     """Hash differs → force render."""
-    hda_dir = tmp_path / "custom_hda" / "bluei__TestBevel__1.0"
+    hda_dir = tmp_path / "custom_hda" / "studio__TestBevel__1.0"
     hda_dir.mkdir(parents=True)
     (hda_dir / "card.yaml").write_text("dummy", encoding="utf-8")
     (hda_dir / ".card_input_hash").write_text("old_hash", encoding="utf-8")
-    assert should_skip_haiku(tmp_path, "bluei::TestBevel::1.0", "abc123", kind="hda") is False
+    assert should_skip_haiku(tmp_path, "studio::TestBevel::1.0", "abc123", kind="hda") is False
 
 
 def test_validate_card_output_ok():
@@ -251,11 +251,11 @@ def test_render_card_yaml_hda():
         parms_roles={"angle": "감지 각도 임계값"},
         tags=["bevel"],
         proposed_tags=[],
-        nested_purposes={"bluei::OtherHDA::1.0": "other purpose"},
+        nested_purposes={"studio::OtherHDA::1.0": "other purpose"},
     )
     result = render_card_yaml(out, m)
     parsed = yaml.safe_load(result)
-    assert parsed["type"] == "bluei::TestBevel::1.0"
+    assert parsed["type"] == "studio::TestBevel::1.0"
     assert parsed["purpose"] == "날카로운 포인트 베벨"
     assert len(parsed["parms"]) == 1
     assert parsed["parms"][0]["role"] == "감지 각도 임계값"
@@ -282,15 +282,15 @@ def test_render_map_yaml_hda_no_recent():
         parms_roles={},
         tags=["bevel"],
         proposed_tags=[],
-        nested_purposes={"bluei::OtherHDA::1.0": "other purpose"},
+        nested_purposes={"studio::OtherHDA::1.0": "other purpose"},
     )
     result = render_map_yaml(out, m, recent_changes=None)
     parsed = yaml.safe_load(result)
     assert parsed["kind"] == "hda"
-    assert parsed["id"] == "bluei::TestBevel::1.0"
+    assert parsed["id"] == "studio::TestBevel::1.0"
     assert len(parsed["pipeline"]) == 2
     assert "node_histogram" in parsed
-    assert parsed["nested_hdas"][0]["type"] == "bluei::OtherHDA::1.0"
+    assert parsed["nested_hdas"][0]["type"] == "studio::OtherHDA::1.0"
     assert "recent_changes" not in parsed
     assert "anchors" in parsed
 
@@ -321,7 +321,7 @@ def test_render_map_yaml_with_recent_changes():
 
 
 def test_write_card_artifacts_hda(tmp_path: Path):
-    target = tmp_path / "custom_hda" / "bluei__Test__1.0"
+    target = tmp_path / "custom_hda" / "studio__Test__1.0"
     target.mkdir(parents=True)
     write_card_artifacts(
         target_dir=target,
@@ -352,19 +352,19 @@ def test_write_card_artifacts_hip(tmp_path: Path):
 
 def test_update_global_index_first_entry(tmp_path: Path):
     (tmp_path / "custom_hda").mkdir(parents=True)
-    summary = {"type": "bluei::A::1.0", "purpose": "test", "tags": ["bevel"], "last_sync": "2026-04-09"}
-    update_global_index(tmp_path, "bluei::A::1.0", summary)
+    summary = {"type": "studio::A::1.0", "purpose": "test", "tags": ["bevel"], "last_sync": "2026-04-09"}
+    update_global_index(tmp_path, "studio::A::1.0", summary)
     idx = yaml.safe_load((tmp_path / "custom_hda" / "index.yaml").read_text(encoding="utf-8"))
     assert len(idx["hdas"]) == 1
-    assert idx["hdas"][0]["type"] == "bluei::A::1.0"
+    assert idx["hdas"][0]["type"] == "studio::A::1.0"
 
 
 def test_update_global_index_upsert(tmp_path: Path):
     (tmp_path / "custom_hda").mkdir(parents=True)
-    summary1 = {"type": "bluei::A::1.0", "purpose": "old", "tags": [], "last_sync": "2026-04-08"}
-    update_global_index(tmp_path, "bluei::A::1.0", summary1)
-    summary2 = {"type": "bluei::A::1.0", "purpose": "new", "tags": ["bevel"], "last_sync": "2026-04-09"}
-    update_global_index(tmp_path, "bluei::A::1.0", summary2)
+    summary1 = {"type": "studio::A::1.0", "purpose": "old", "tags": [], "last_sync": "2026-04-08"}
+    update_global_index(tmp_path, "studio::A::1.0", summary1)
+    summary2 = {"type": "studio::A::1.0", "purpose": "new", "tags": ["bevel"], "last_sync": "2026-04-09"}
+    update_global_index(tmp_path, "studio::A::1.0", summary2)
     idx = yaml.safe_load((tmp_path / "custom_hda" / "index.yaml").read_text(encoding="utf-8"))
     assert len(idx["hdas"]) == 1
     assert idx["hdas"][0]["purpose"] == "new"
@@ -377,7 +377,7 @@ def test_finalize_card_success(tmp_path: Path):
     vocab = _seed_vocab()
     ci = build_card_input(m, {}, vocab)
     ci.input_hash = compute_input_hash(ci)
-    target_dir = tmp_path / "custom_hda" / "bluei__TestBevel__1.0"
+    target_dir = tmp_path / "custom_hda" / "studio__TestBevel__1.0"
     target_dir.mkdir(parents=True)
 
     card_output_json = {
@@ -412,7 +412,7 @@ def test_finalize_card_validation_failure(tmp_path: Path):
     vocab = _seed_vocab()
     ci = build_card_input(m, {}, vocab)
     ci.input_hash = compute_input_hash(ci)
-    target_dir = tmp_path / "custom_hda" / "bluei__TestBevel__1.0"
+    target_dir = tmp_path / "custom_hda" / "studio__TestBevel__1.0"
     target_dir.mkdir(parents=True)
 
     bad_output_json = {
