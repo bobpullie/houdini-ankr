@@ -53,6 +53,10 @@ class DocsConfig(BaseModel):
         default="hda_registry",
         description="`ankr hda` contract registry (one page per HDA definition) under docs.root.",
     )
+    slices_subdir: str = Field(
+        default="slices",
+        description="`ankr slice` output (one folder per FROM→TO network slice) under docs.root.",
+    )
     deadflow_reports_subdir: str = "deadflow_reports"
     logs_subdir: str = "logs"
 
