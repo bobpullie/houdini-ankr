@@ -34,6 +34,10 @@ def hda_docs_dir(cfg: AnkrConfig) -> Path:
     return docs_root(cfg) / cfg.docs.hda_subdir
 
 
+def hda_registry_dir(cfg: AnkrConfig) -> Path:
+    return docs_root(cfg) / cfg.docs.hda_registry_subdir
+
+
 def deadflow_reports_dir(cfg: AnkrConfig) -> Path:
     return docs_root(cfg) / cfg.docs.deadflow_reports_subdir
 

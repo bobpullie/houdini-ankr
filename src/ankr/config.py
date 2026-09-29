@@ -49,6 +49,10 @@ class DocsConfig(BaseModel):
         ),
     )
     hda_subdir: str = "custom_hda"
+    hda_registry_subdir: str = Field(
+        default="hda_registry",
+        description="`ankr hda` contract registry (one page per HDA definition) under docs.root.",
+    )
     deadflow_reports_subdir: str = "deadflow_reports"
     logs_subdir: str = "logs"
 

@@ -15,6 +15,7 @@ import typer
 import yaml
 
 from . import __version__
+from .commands import hda as _hda
 from .commands import install_to_houdini as _install_to_houdini
 from .commands import track as _track
 from .config import CONFIG_FILENAME, AnkrConfig, load_config
@@ -29,6 +30,7 @@ app = typer.Typer(
 
 _install_to_houdini.register(app)
 _track.register(app)
+_hda.register(app)
 
 
 # ---------------------------------------------------------------------------
@@ -69,6 +71,7 @@ def _build_config_dict(
             "root": docs_root,
             "hip_subdir": "",
             "hda_subdir": "custom_hda",
+            "hda_registry_subdir": "hda_registry",
             "deadflow_reports_subdir": "deadflow_reports",
             "logs_subdir": "logs",
         },

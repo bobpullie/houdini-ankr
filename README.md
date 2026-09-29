@@ -176,8 +176,45 @@ ankr check
 | `ankr install-to-houdini [--dry-run] [--force] [-c CONFIG]` | Copy the `ankr/` package into `houdini.user_libs_dir/ankr/`. `--dry-run` lists files without writing. |
 | `ankr track --endnode … --hipname … --hip-current … --temp … [--prefix …] [--hip-path …] [--hou-version …] [--hda-mtimes-file …] [-c CONFIG]` | Materialize the KB from JSON dumps produced inside Houdini. First-track creates; re-track diffs and rewrites only changed segments. |
 | `ankr check [--json] [-c CONFIG]` | Run topology invariants I1~I10 over the configured KB. Exit `0` if no critical violations, `1` otherwise. Warnings never change the exit code. |
+| `ankr hda scan [-p LIB_OR_DIR]… [--hython PATH] [--strict] [--include-vendor] [-c CONFIG]` | Build the **HDA contract registry**: hython reads every definition in `hda_search_paths` (or `-p`), then writes one page per HDA + checks + drift. Exit `1` on error findings (and, with `--strict`, on breaking changes). |
+| `ankr hda render --dump FILE [--strict] [-c CONFIG]` | Same registry from a dump collected elsewhere — e.g. in a live session with `ankr.hda_runtime.collect_contracts(libs, include_live=True)` to also check instance divergence. |
 
 All commands resolve `ankr.config.yaml` by walking up from the current working directory, or honor `-c <path>` if you need to override.
+
+---
+
+## HDA contract registry (`ankr hda`)
+
+The endnode KB answers *"what does this network do?"*. The registry answers the question you ask every time you edit an HDA you own: *"what do its users depend on, and did I just break it?"*
+
+```bash
+ankr hda scan            # reads hda_search_paths with hython — no install into your session, no scene
+```
+
+writes `<docs.root>/hda_registry/`:
+
+| File | Content |
+|------|---------|
+| `index.md` | One row per definition: parms, inputs/outputs, error/warning counts, changes since last scan |
+| `<ns>__<name>__<ver>.md` | Contract page: inputs/outputs (labels), parameter table (folder, default, menu, conditions, callbacks), PythonModule functions, sections, findings |
+| `contracts.json` | Snapshot the next scan diffs against |
+| `CHANGELOG.md` | Append-only drift log, graded `breaking` / `change` |
+| `findings.json` | Machine-readable findings |
+
+**Checks** — definition-level defects that only show up on a *fresh* instance:
+
+| Code | Severity | Catches |
+|------|----------|---------|
+| `callback-missing-function` | error | Button/parm callback calls `hou.phm().fn()` / `hdaModule().fn()` that the PythonModule does not define |
+| `pymodule-syntax` | error | PythonModule does not parse |
+| `no-parameters` | warning | Definition saved without its parm template group (working instance has parms, new instances are empty) |
+| `condition-unknown-parm` | warning | Disable/Hide-When references a renamed or deleted parm (the condition silently stops working) |
+| `pymodule-unknown-parm` | warning | PythonModule reads a parm literal the definition no longer declares (multiparm `name#` aware; child-node reads ignored) |
+| `duplicate-type` | warning | Same type defined in several libraries — load order decides which wins |
+| `instance-diverged` | warning | (live dumps) instances edited away from the definition; definition updates no longer reach them |
+| `parms-unreadable` | warning | Parameter templates unavailable (definition not installed) — parm checks skipped rather than guessed |
+
+**Drift grading** — `breaking`: parm removed, parm type/arity changed, menu item removed, min inputs raised, max inputs/outputs lowered, type disappeared. `change`: parm added, default changed, PythonModule changed, new type.
 
 ---
 
@@ -259,6 +296,7 @@ Use `--json` for machine-readable output suitable for CI gating.
 src/ankr/
 ├── cli.py                  # `ankr` entrypoint (Typer)
 ├── commands/
+│   ├── hda.py              # `ankr hda scan|render`
 │   ├── install_to_houdini.py
 │   └── track.py
 ├── drivers/
@@ -266,7 +304,9 @@ src/ankr/
 │   ├── _hip.py             # first-track + sync for hip endnodes
 │   ├── _helpers.py
 │   └── _shared_steps.py
-├── hou_runtime.py          # Houdini-side extractor (only file that imports `hou`)
+├── hou_runtime.py          # Houdini-side extractor for endnodes (imports `hou`)
+├── hda_runtime.py          # Houdini-side HDA definition reader (imports `hou`, stdlib only otherwise)
+├── hda_contract.py         # contract checks + drift diff + registry markdown (pure)
 ├── config.py               # pydantic schema + ${VAR} expansion + YAML loader
 ├── topology.py             # I1~I10 invariants + KB scanner
 ├── paths.py                # docs_root / hda_docs_dir / houdini_user_libs_dir
@@ -282,7 +322,7 @@ src/ankr/
 └── rule_store/             # optional Protocol for external memory integration
 ```
 
-The current canonical port is **27 .py files, 271/271 tests green** as of commit `492e976` (Session 49 audit).
+The canonical package is **30 .py files, 297/297 tests green** (adds the `ankr hda` contract registry).
 
 ---
 
@@ -422,8 +462,20 @@ ankr check
 | `ankr install-to-houdini [--dry-run] [--force] [-c CONFIG]` | `ankr/` 패키지를 `houdini.user_libs_dir/ankr/`로 복사. `--dry-run`은 파일 목록만 출력. |
 | `ankr track --endnode … --hipname … --hip-current … --temp … [옵션…] [-c CONFIG]` | Houdini 안에서 만든 JSON 덤프로부터 KB를 머터리얼라이즈. 최초 추적은 생성, 재추적은 변경된 세그먼트만 덮어씀. |
 | `ankr check [--json] [-c CONFIG]` | KB에 토폴로지 invariants I1~I10 적용. critical 위반이 없으면 exit 0, 있으면 1. warning은 exit code에 영향 없음. |
+| `ankr hda scan [-p 라이브러리/폴더]… [--hython 경로] [--strict] [-c CONFIG]` | **HDA 계약 대장** 생성: hython이 `hda_search_paths`(또는 `-p`)의 모든 정의를 읽어 HDA별 페이지 + 검사 + 변경 이력을 기록. error 발견 시 exit 1 (`--strict`면 breaking 변경도). |
+| `ankr hda render --dump 파일 [--strict] [-c CONFIG]` | 다른 곳에서 수집한 덤프로 대장 렌더 — 예: 라이브 세션에서 `ankr.hda_runtime.collect_contracts(libs, include_live=True)` 로 인스턴스 분기까지 검사. |
 
 모든 명령은 cwd에서 위로 걸으며 `ankr.config.yaml`을 찾습니다. 명시 지정은 `-c <경로>`.
+
+## HDA 계약 대장 (`ankr hda`)
+
+엔드노드 KB가 *"이 네트워크는 무엇을 하나?"* 에 답한다면, 대장은 직접 만든 HDA를 고칠 때마다 생기는 질문 — *"이 HDA를 쓰는 쪽은 무엇에 의존하고, 방금 그걸 깨뜨렸나?"* — 에 답합니다.
+
+`ankr hda scan` 은 `<docs.root>/hda_registry/` 에 `index.md`, HDA별 계약 페이지(입출력 라벨 · 파라미터 표 · 콜백 · PythonModule 함수 · 섹션 · 검사 결과), 다음 스캔의 비교 기준 `contracts.json`, 누적 `CHANGELOG.md`, `findings.json` 을 씁니다.
+
+검사: 콜백이 부르는 함수가 PythonModule에 없음(error) · PythonModule 구문 오류(error) · 정의에 파라미터 그룹 누락(새 인스턴스가 비어 나옴) · 조건문이 개명/삭제된 파라미터 참조 · PythonModule이 정의에 없는 파라미터를 읽음 · 같은 타입이 여러 라이브러리에 존재 · (라이브) 정의에서 분기된 인스턴스 · 파라미터를 읽을 수 없음(추측 대신 검사 생략).
+
+변경 등급: `breaking` = 파라미터 삭제·타입/차원 변경·메뉴 항목 삭제·최소 입력 증가·최대 입출력 감소·타입 소멸, `change` = 파라미터 추가·기본값·PythonModule 변경·신규 타입.
 
 ## 토폴로지 Invariants (I1~I10)
 

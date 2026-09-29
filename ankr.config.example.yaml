@@ -16,6 +16,7 @@ docs:
   root: docs/ankr                 # relative => resolved against project.root
   hip_subdir: ""                  # "" = hip endnodes live at <docs.root>/<hipname>/<endnode>/ (legacy ANKR layout)
   hda_subdir: custom_hda
+  hda_registry_subdir: hda_registry   # `ankr hda scan` contract registry
   deadflow_reports_subdir: deadflow_reports
   logs_subdir: logs
 
@@ -24,7 +25,7 @@ houdini:
   user_libs_dir: null             # null = derive from OS user prefs + version_hint
   version_hint: null              # informational ONLY; e.g. "21.0". Never used as a path literal.
 
-hda_search_paths: []              # additional .hda dirs (absolute or relative-to-project.root)
+hda_search_paths: []              # .hda dirs: resolution + `ankr hda scan` targets (absolute or relative-to-project.root)
 
 logging:
   dir: logs/ankr                  # relative => resolved against project.root
