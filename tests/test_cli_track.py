@@ -130,3 +130,19 @@ def test_track_run_honors_prefix(tmp_path: Path) -> None:
         hda_mtimes_file="",
     )
     assert code == 0
+
+
+def test_track_accepts_extract_and_dump_filenames(tmp_path: Path) -> None:
+    """`extract_and_dump` writes hashes_with_flags.json and no narratives.json."""
+    cfg_path = _init_config(tmp_path)
+    temp = tmp_path / "dump"
+    temp.mkdir()
+    _write_minimal_dumps(temp)
+    (temp / "hashes.json").rename(temp / "hashes_with_flags.json")
+    (temp / "narratives.json").unlink()
+    code = track_run(
+        config_path=cfg_path, endnode="/obj/X/OUT_X", hipname="SCENE", hip_current="SCENE_v001.hiplc",
+        hip_path="", hou_version="", temp=temp, prefix="", hda_mtimes_file="",
+    )
+    assert code == 0
+    assert (tmp_path / "docs" / "ankr" / "SCENE" / "OUT_X" / "skeleton.md").exists()

@@ -1,9 +1,10 @@
 """`ankr track` — first-track an endnode after a Houdini-side JSON dump.
 
 This subcommand replaces legacy `tools/houdini_graph/scripts/first_track.py`.
-Inputs are the four JSON files dumped by `hou_runtime.extract_and_dump`
-inside Houdini (chain / segments_enriched / narratives / hashes, plus the
-optional landmark_inputs / objpath1 / hda_mtimes files). The subcommand
+Inputs are the JSON files dumped by `hou_runtime.extract_and_dump` inside
+Houdini (chain / segments_enriched / hashes_with_flags, plus the optional
+landmark_inputs / objpath1 files), an optional agent-written narratives.json,
+and an optional hda_mtimes file. The subcommand
 itself runs from host Python — no `hou` import.
 
 The `docs_root` is read from `ankr.config.yaml` via `paths.docs_root(cfg)`;
@@ -55,11 +56,16 @@ def run(
     try:
         chain = _load(temp, prefix, "chain")
         enriched = _load(temp, prefix, "segments_enriched")
-        narratives = _load(temp, prefix, "narratives")
-        hashes_with_flags = _load(temp, prefix, "hashes")
+        try:  # `extract_and_dump` writes hashes_with_flags.json; hashes.json is the legacy name
+            hashes_with_flags = _load(temp, prefix, "hashes")
+        except FileNotFoundError:
+            hashes_with_flags = _load(temp, prefix, "hashes_with_flags")
     except FileNotFoundError as e:
         typer.secho(f"ERROR: missing JSON dump in temp dir: {e}", fg=typer.colors.RED, err=True)
         return 2
+    # Segment narratives are written by the agent after the dump; optional.
+    narr_name = f"{prefix}_narratives.json" if prefix else "narratives.json"
+    narratives = _load_optional(temp / narr_name) or {}
 
     hda_mtime_lookup = None
     if hda_mtimes_file:
