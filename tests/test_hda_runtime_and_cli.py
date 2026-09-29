@@ -173,6 +173,16 @@ def test_render_registry_removes_pages_of_vanished_types(tmp_path: Path) -> None
     assert not (reg / "studio__Thing__1.0.md").exists()
 
 
+def test_partial_render_keeps_unscanned_types(tmp_path: Path) -> None:
+    reg = tmp_path / "reg"
+    render_registry(_dump(), reg)
+    only_other = {"houdini_version": "22.0", "errors": [], "contracts": [
+        dict(_dump()["contracts"][0], type_name="studio::Other::1.0")]}
+    summary = render_registry(only_other, reg, partial=True)
+    assert summary["contracts"] == 2 and summary["breaking"] == 0
+    assert (reg / "studio__Thing__1.0.md").exists()
+
+
 def test_discover_libraries(tmp_path: Path) -> None:
     for n in ("a.hda", "b.hdalc", "notes.txt"):
         (tmp_path / n).write_text("x")

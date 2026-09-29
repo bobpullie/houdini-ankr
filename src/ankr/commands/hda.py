@@ -1,6 +1,7 @@
 """`ankr hda` — HDA interface contract registry.
 
     ankr hda scan              # hython reads every library in hda_search_paths
+    ankr hda scan -p LIB       # rescan some libraries; other registered types are kept
     ankr hda render --dump X   # render a dump collected elsewhere (e.g. live session)
 
 Output lives in `<docs.root>/<docs.hda_registry_subdir>/`:
@@ -88,13 +89,21 @@ def run_hython_dump(hython: Path, libraries: list[Path], workdir: Path, *, timeo
 # ---------------------------------------------------------------------------
 
 
-def render_registry(dump: dict, registry: Path, *, include_vendor: bool = False) -> dict:
-    """Write the registry from a dump. Returns counts for the CLI summary."""
+def render_registry(dump: dict, registry: Path, *, include_vendor: bool = False, partial: bool = False) -> dict:
+    """Write the registry from a dump. Returns counts for the CLI summary.
+
+    `partial=True` means the dump covers only some libraries: types absent from
+    it are carried over from the previous snapshot instead of being reported
+    as removed.
+    """
     contracts = [c for c in dump.get("contracts", [])
                  if include_vendor or not is_vendor_hda_namespace(c["type_name"])]
     registry.mkdir(parents=True, exist_ok=True)
     snapshot = registry / SNAPSHOT
     previous = json.loads(snapshot.read_text(encoding="utf-8"))["contracts"] if snapshot.exists() else None
+    if partial and previous:
+        scanned = {c["type_name"] for c in contracts}
+        contracts += [c for c in previous if c["type_name"] not in scanned]
 
     findings = hc.check_all(contracts)
     changes = hc.diff_all(previous, contracts) if previous is not None else {}
@@ -194,12 +203,14 @@ def register(app: typer.Typer) -> None:
                 raise typer.Exit(code=2)
             dump = json.loads(dump_path.read_text(encoding="utf-8"))
         registry = hda_registry_dir(cfg)
-        raise typer.Exit(code=_report(render_registry(dump, registry, include_vendor=include_vendor),
-                                      registry, strict))
+        summary = render_registry(dump, registry, include_vendor=include_vendor, partial=bool(path))
+        raise typer.Exit(code=_report(summary, registry, strict))
 
     @hda_app.command("render")
     def render(
         dump: Path = typer.Option(..., "--dump", help="JSON written by ankr.hda_runtime.collect_contracts."),
+        partial: bool = typer.Option(False, "--partial",
+                                     help="Dump covers only some libraries; keep other registered types."),
         config_path: Path = typer.Option(None, "--config", "-c", help="Path to ankr.config.yaml."),
         include_vendor: bool = typer.Option(False, "--include-vendor", help="Keep vendor namespaces."),
         strict: bool = typer.Option(False, "--strict", help="Fail on breaking changes too."),
@@ -208,6 +219,6 @@ def register(app: typer.Typer) -> None:
         cfg = load_config(config_path)
         registry = hda_registry_dir(cfg)
         data = json.loads(dump.read_text(encoding="utf-8"))
-        raise typer.Exit(code=_report(render_registry(data, registry, include_vendor=include_vendor),
-                                      registry, strict))
+        summary = render_registry(data, registry, include_vendor=include_vendor, partial=partial)
+        raise typer.Exit(code=_report(summary, registry, strict))
 

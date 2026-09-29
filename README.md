@@ -176,8 +176,8 @@ ankr check
 | `ankr install-to-houdini [--dry-run] [--force] [-c CONFIG]` | Copy the `ankr/` package into `houdini.user_libs_dir/ankr/`. `--dry-run` lists files without writing. |
 | `ankr track --endnode … --hipname … --hip-current … --temp … [--prefix …] [--hip-path …] [--hou-version …] [--hda-mtimes-file …] [-c CONFIG]` | Materialize the KB from JSON dumps produced inside Houdini. First-track creates; re-track diffs and rewrites only changed segments. |
 | `ankr check [--json] [-c CONFIG]` | Run topology invariants I1~I10 over the configured KB. Exit `0` if no critical violations, `1` otherwise. Warnings never change the exit code. |
-| `ankr hda scan [-p LIB_OR_DIR]… [--hython PATH] [--strict] [--include-vendor] [-c CONFIG]` | Build the **HDA contract registry**: hython reads every definition in `hda_search_paths` (or `-p`), then writes one page per HDA + checks + drift. Exit `1` on error findings (and, with `--strict`, on breaking changes). |
-| `ankr hda render --dump FILE [--strict] [-c CONFIG]` | Same registry from a dump collected elsewhere — e.g. in a live session with `ankr.hda_runtime.collect_contracts(libs, include_live=True)` to also check instance divergence. |
+| `ankr hda scan [-p LIB_OR_DIR]… [--hython PATH] [--strict] [--include-vendor] [-c CONFIG]` | Build the **HDA contract registry**: hython reads every definition in `hda_search_paths`, then writes one page per HDA + checks + drift. With `-p`, only those libraries are rescanned and other registered types are kept. Exit `1` on error findings (and, with `--strict`, on breaking changes). |
+| `ankr hda render --dump FILE [--partial] [--strict] [-c CONFIG]` | Same registry from a dump collected elsewhere — e.g. in a live session with `ankr.hda_runtime.collect_contracts(libs, include_live=True)` to also check instance divergence. |
 
 All commands resolve `ankr.config.yaml` by walking up from the current working directory, or honor `-c <path>` if you need to override.
 
@@ -462,7 +462,7 @@ ankr check
 | `ankr install-to-houdini [--dry-run] [--force] [-c CONFIG]` | `ankr/` 패키지를 `houdini.user_libs_dir/ankr/`로 복사. `--dry-run`은 파일 목록만 출력. |
 | `ankr track --endnode … --hipname … --hip-current … --temp … [옵션…] [-c CONFIG]` | Houdini 안에서 만든 JSON 덤프로부터 KB를 머터리얼라이즈. 최초 추적은 생성, 재추적은 변경된 세그먼트만 덮어씀. |
 | `ankr check [--json] [-c CONFIG]` | KB에 토폴로지 invariants I1~I10 적용. critical 위반이 없으면 exit 0, 있으면 1. warning은 exit code에 영향 없음. |
-| `ankr hda scan [-p 라이브러리/폴더]… [--hython 경로] [--strict] [-c CONFIG]` | **HDA 계약 대장** 생성: hython이 `hda_search_paths`(또는 `-p`)의 모든 정의를 읽어 HDA별 페이지 + 검사 + 변경 이력을 기록. error 발견 시 exit 1 (`--strict`면 breaking 변경도). |
+| `ankr hda scan [-p 라이브러리/폴더]… [--hython 경로] [--strict] [-c CONFIG]` | **HDA 계약 대장** 생성: hython이 `hda_search_paths`의 모든 정의를 읽어 HDA별 페이지 + 검사 + 변경 이력을 기록. `-p`면 해당 라이브러리만 재스캔하고 나머지 등록 타입은 유지. error 발견 시 exit 1 (`--strict`면 breaking 변경도). |
 | `ankr hda render --dump 파일 [--strict] [-c CONFIG]` | 다른 곳에서 수집한 덤프로 대장 렌더 — 예: 라이브 세션에서 `ankr.hda_runtime.collect_contracts(libs, include_live=True)` 로 인스턴스 분기까지 검사. |
 
 모든 명령은 cwd에서 위로 걸으며 `ankr.config.yaml`을 찾습니다. 명시 지정은 `-c <경로>`.
