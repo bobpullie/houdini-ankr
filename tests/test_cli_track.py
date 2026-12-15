@@ -146,3 +146,35 @@ def test_track_accepts_extract_and_dump_filenames(tmp_path: Path) -> None:
     )
     assert code == 0
     assert (tmp_path / "docs" / "ankr" / "SCENE" / "OUT_X" / "skeleton.md").exists()
+
+
+def test_track_run_path_folder_names_by_network_path(tmp_path: Path) -> None:
+    cfg_path = _init_config(tmp_path)
+    temp_dir = tmp_path / "temp"
+    temp_dir.mkdir()
+    _write_minimal_dumps(temp_dir)
+
+    code = track_run(
+        config_path=cfg_path,
+        endnode="/obj/X/sub1/OUT_X",
+        hipname="TEST_HIP",
+        hip_current="TEST.hiplc",
+        hip_path="",
+        hou_version="21.0.671",
+        temp=temp_dir,
+        prefix="",
+        hda_mtimes_file="",
+        path_folder=True,
+    )
+    assert code == 0
+    docs_root = tmp_path / "docs" / "ankr"
+    assert (docs_root / "TEST_HIP" / "X__sub1__OUT_X" / "skeleton.md").exists()
+    assert not (docs_root / "TEST_HIP" / "OUT_X").exists()
+
+
+def test_endnode_folder_name() -> None:
+    from ankr.paths import endnode_folder_name
+
+    assert endnode_folder_name("/obj/geo/OUT") == "OUT"
+    assert endnode_folder_name("/obj/geo/OUT", path_based=True) == "geo__OUT"
+    assert endnode_folder_name("/obj/geo/sub/output0", path_based=True) == "geo__sub__output0"

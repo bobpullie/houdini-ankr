@@ -77,7 +77,9 @@ def extract_attrib_lifecycle(enriched: list[dict]) -> dict:
             if node.get("type") == "attribdelete":
                 for pkey in ("ptdel", "primdel", "vtxdel", "dtldel"):
                     val = (node.get("params_non_default") or {}).get(pkey, "")
-                    if val:
+                    # An expression-driven list is dumped as {"_expression": ...};
+                    # its names are only known at cook time, so skip it.
+                    if isinstance(val, str) and val:
                         for attr_name in val.split():
                             info = _ensure_attrib(attr_name)
                             if sid not in info["deleted_in"]:

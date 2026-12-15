@@ -66,6 +66,24 @@ def houdini_user_libs_dir(cfg: AnkrConfig) -> Path | None:
     return cfg.houdini.user_libs_dir
 
 
+def endnode_folder_name(endnode_path: str, path_based: bool = False) -> str:
+    """Folder name for an endnode's docs.
+
+    Default: the node name (``/obj/geo/OUT`` → ``OUT``). With `path_based`,
+    the network path below the context root joined by ``__``
+    (``/obj/geo/sub/OUT`` → ``geo__sub__OUT``), so endnodes that share a
+    name in different networks or subnets get their own folders.
+    """
+    parts = [p for p in endnode_path.split("/") if p]
+    if not parts:
+        return endnode_path
+    if not path_based:
+        return parts[-1]
+    if len(parts) > 1:
+        parts = parts[1:]  # drop the context root (obj, stage, …)
+    return "__".join(parts)
+
+
 def endnode_doc_dir(cfg: AnkrConfig, endnode_name: str) -> Path:
     """Return docs dir for a hip endnode (`<docs_root>/<hip_subdir>/<endnode>/`)."""
     return hip_docs_dir(cfg) / endnode_name

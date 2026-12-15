@@ -21,6 +21,7 @@ import typer
 from ..config import load_config
 from ..drivers import first_track
 from ..paths import docs_root as _docs_root
+from ..paths import endnode_folder_name
 
 
 def _load(temp: Path, prefix: str, name: str) -> object:
@@ -45,6 +46,8 @@ def run(
     temp: Path,
     prefix: str,
     hda_mtimes_file: str,
+    path_folder: bool = False,
+    folder_name: str = "",
 ) -> int:
     """Programmatic entry point — return exit code (0 ok, non-zero on error).
 
@@ -78,7 +81,7 @@ def run(
     landmark_inputs = _load_optional(temp / li_name)
     objpath1_by_landmark = _load_optional(temp / op_name)
 
-    endnode_name = endnode.rsplit("/", 1)[-1]
+    endnode_name = folder_name or endnode_folder_name(endnode, path_based=path_folder)
     hip_meta = {
         "hipfile_current": hip_current,
         "hipfile_path": hip_path,
@@ -182,6 +185,18 @@ def register(app: typer.Typer) -> None:
             help=("Optional path to a JSON file mapping hda_type → epoch_seconds; "
                   "enables the post-track HDA cache report."),
         ),
+        path_folder: bool = typer.Option(
+            False,
+            "--path-folder",
+            help=("Name the endnode's docs folder after its network path "
+                  "(/obj/geo/sub/OUT → geo__sub__OUT) instead of the node "
+                  "name, so same-named endnodes don't share a folder."),
+        ),
+        folder_name: str = typer.Option(
+            "",
+            "--folder-name",
+            help="Explicit docs folder name for the endnode (overrides --path-folder).",
+        ),
     ) -> None:
         """First-track a hip endnode from a JSON dump."""
         code = run(
@@ -194,5 +209,7 @@ def register(app: typer.Typer) -> None:
             temp=temp,
             prefix=prefix,
             hda_mtimes_file=hda_mtimes_file,
+            path_folder=path_folder,
+            folder_name=folder_name,
         )
         raise typer.Exit(code=code)

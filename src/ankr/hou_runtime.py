@@ -198,9 +198,24 @@ def extract_segment_nodes(paths: list) -> list:
         if raw and ("$" in str(raw) or "ch(" in str(raw) or "`" in str(raw)):
             return {"_expression": str(raw)}
         try:
-            return parm.eval()
+            val = parm.eval()
         except Exception:
             return str(raw) if raw is not None else None
+        if isinstance(val, hou.Ramp):
+            # hou.Ramp is not JSON-serializable — record it as basis/keys/values.
+            return {"_ramp": {
+                "basis": [str(b).split(".")[-1] for b in val.basis()],
+                "keys": list(val.keys()),
+                "values": [list(v) if isinstance(v, tuple) else v for v in val.values()],
+            }}
+        if isinstance(val, hou.Geometry):
+            # Data parms (e.g. stash) hold geometry — record its size, not the geometry.
+            try:
+                return {"_geometry": {"points": val.intrinsicValue("pointcount"),
+                                      "prims": val.intrinsicValue("primitivecount")}}
+            except Exception:
+                return {"_geometry": {}}
+        return val
 
     def _node_kind(node) -> str:
         t = node.type().name().lower()
@@ -299,13 +314,51 @@ def extract_segment_nodes(paths: list) -> list:
     return result
 
 
-def list_endnode_chain(endnode_path: str, max_depth: int = 10000) -> list:
+def _is_descendable_subnet(node) -> bool:
+    """True for a plain (non-HDA) ``subnet`` node — the only kind
+    ``descend_subnets`` walks into. HDAs (locked or not, vendor or own)
+    stay black boxes."""
+    try:
+        ntype = node.type()
+        return ntype.name() == "subnet" and ntype.definition() is None
+    except Exception:
+        return False
+
+
+def _subnet_output_node(subnet, output_index: int = 0):
+    """The node inside `subnet` that feeds its output `output_index`:
+    the ``output`` node with that ``outputidx`` (first ``output`` node as a
+    fallback), else the subnet's display node. None if empty."""
+    outs = [c for c in subnet.children() if c.type().name() == "output"]
+    for o in outs:
+        parm = o.parm("outputidx")
+        try:
+            if parm is not None and int(parm.eval()) == output_index:
+                return o
+        except Exception:
+            pass
+    if outs:
+        return outs[0]
+    try:
+        return subnet.displayNode()
+    except Exception:
+        return None
+
+
+def list_endnode_chain(endnode_path: str, max_depth: int = 10000,
+                       descend_subnets: bool = False) -> list:
     """Walk cook chain upstream from `endnode_path`. Return ordered list of dicts:
     [{name, type, path, is_landmark, is_hda, hda_type}].
 
     Order = upstream → downstream (deepest source first).
     HDA instances are emitted as boundary entries with is_hda=True; their internals
     are NOT walked (Plan 1 treats HDAs as black boxes).
+
+    descend_subnets: when True, a plain (non-HDA) ``subnet`` node is also
+    walked inside — from the inner node that feeds the used output, nested
+    subnets included — before the subnet entry itself is emitted. Its outer
+    inputs are walked first, as without the option, so the chain is a
+    superset of the default one. HDAs are never entered.
     """
     import hou
 
@@ -316,15 +369,33 @@ def list_endnode_chain(endnode_path: str, max_depth: int = 10000) -> list:
     visited: set = set()
     ordered: list = []
 
-    def walk(node, depth):
+    def walk(node, depth, out_idx=0):
         if depth > max_depth:
             return
         if node.path() in visited:
             return
         visited.add(node.path())
-        for inp in node.inputs():
-            if inp is not None:
-                walk(inp, depth + 1)
+        try:
+            conns = node.inputConnections()
+        except Exception:
+            conns = None
+        if conns is None:
+            for inp in node.inputs():
+                if inp is not None:
+                    walk(inp, depth + 1)
+        else:
+            for c in conns:
+                inp = c.inputNode()
+                if inp is not None:
+                    try:
+                        idx = c.outputIndex()
+                    except Exception:
+                        idx = 0
+                    walk(inp, depth + 1, idx)
+        if descend_subnets and _is_descendable_subnet(node):
+            inner = _subnet_output_node(node, out_idx)
+            if inner is not None:
+                walk(inner, depth + 1)
         type_name = node.type().name()
         is_hda = node.type().definition() is not None and node.type().nameComponents()[1] != ""
         hda_type = ""
@@ -795,7 +866,8 @@ def _within_boundary(node, boundary_path: str, scope: str) -> bool:
 # ---------- Single-call MCP extraction ----------
 
 
-def extract_and_dump(endnode_path: str, temp_dir: str) -> dict:
+def extract_and_dump(endnode_path: str, temp_dir: str,
+                     descend_subnets: bool = False) -> dict:
     """Combine chain walk, segment extraction, and hash computation into one
     call.  Writes four JSON files to *temp_dir* and returns a lightweight
     summary dict (no bulk data).
@@ -816,7 +888,7 @@ def extract_and_dump(endnode_path: str, temp_dir: str) -> dict:
     from .hipname import hip_to_folder
 
     # 1. Chain
-    chain = list_endnode_chain(endnode_path)
+    chain = list_endnode_chain(endnode_path, descend_subnets=descend_subnets)
     chain_path = os.path.join(temp_dir, "chain.json")
     with open(chain_path, "w", encoding="utf-8") as f:
         json.dump(chain, f, ensure_ascii=False, indent=2)

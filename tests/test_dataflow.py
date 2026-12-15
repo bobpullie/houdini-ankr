@@ -82,3 +82,11 @@ def test_render_dataflow_md():
     assert "## Dead Attribute 경고" in md
     assert "bar" in md
     assert "## 그룹 흐름" in md
+
+
+def test_attribdelete_expression_list_is_skipped():
+    """An expression-driven delete list ({"_expression": ...}) must not crash."""
+    segs = _make_segments()
+    segs[2]["nodes"][0]["params_non_default"]["vtxdel"] = {"_expression": 'ifs(1, "", "uv2")'}
+    lifecycle = extract_attrib_lifecycle(segs)
+    assert lifecycle["attribs"]["foo"]["deleted_in"] == ["seg_03_cleanup"]

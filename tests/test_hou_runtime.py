@@ -302,3 +302,98 @@ class TestWalkHdaDefinitionEarlyExit:
         result = walk_hda_definition("acme::nope::1.0")
         assert result["hda_type"] == "acme::nope::1.0"
         assert any("unknown type" in e for e in result["errors"])
+
+
+# ---------------------------------------------------------------------------
+# list_endnode_chain — descend_subnets
+# ---------------------------------------------------------------------------
+
+
+class _FakeType:
+    def __init__(self, name, hda=False):
+        self._name = name
+        self._hda = hda
+
+    def name(self):
+        return self._name
+
+    def definition(self):
+        return object() if self._hda else None
+
+    def nameComponents(self):
+        return ("", "", self._name, "")
+
+
+class _FakeConn:
+    def __init__(self, node, idx=0):
+        self._node = node
+        self._idx = idx
+
+    def inputNode(self):
+        return self._node
+
+    def outputIndex(self):
+        return self._idx
+
+
+class _FakeNode:
+    def __init__(self, path, type_name, hda=False, inputs=(), children=()):
+        self._path = path
+        self._type = _FakeType(type_name, hda)
+        self._inputs = list(inputs)
+        self._children = list(children)
+
+    def path(self):
+        return self._path
+
+    def name(self):
+        return self._path.rsplit("/", 1)[-1]
+
+    def type(self):
+        return self._type
+
+    def inputs(self):
+        return self._inputs
+
+    def inputConnections(self):
+        return [_FakeConn(n) for n in self._inputs if n is not None]
+
+    def children(self):
+        return self._children
+
+    def parm(self, name):
+        return None
+
+    def displayNode(self):
+        return None
+
+
+def _subnet_scene(_fake_hou):
+    src = _FakeNode("/obj/g/src", "box")
+    inner_a = _FakeNode("/obj/g/sub/a", "xform")
+    inner_out = _FakeNode("/obj/g/sub/output0", "output", inputs=[inner_a])
+    sub = _FakeNode("/obj/g/sub", "subnet", inputs=[src], children=[inner_a, inner_out])
+    hda_inner = _FakeNode("/obj/g/hda/x", "box")
+    hda = _FakeNode("/obj/g/hda", "subnet", hda=True, inputs=[sub],
+                    children=[hda_inner, _FakeNode("/obj/g/hda/output0", "output", inputs=[hda_inner])])
+    end = _FakeNode("/obj/g/OUT", "null", inputs=[hda])
+    nodes = {n.path(): n for n in (src, sub, hda, end)}
+    _fake_hou.node = lambda p: nodes.get(p)
+    return end
+
+
+def test_chain_default_does_not_enter_subnets(_fake_hou):
+    from ankr.hou_runtime import list_endnode_chain
+
+    _subnet_scene(_fake_hou)
+    paths = [n["path"] for n in list_endnode_chain("/obj/g/OUT")]
+    assert paths == ["/obj/g/src", "/obj/g/sub", "/obj/g/hda", "/obj/g/OUT"]
+
+
+def test_chain_descend_subnets_walks_inner_nodes_not_hdas(_fake_hou):
+    from ankr.hou_runtime import list_endnode_chain
+
+    _subnet_scene(_fake_hou)
+    paths = [n["path"] for n in list_endnode_chain("/obj/g/OUT", descend_subnets=True)]
+    assert paths == ["/obj/g/src", "/obj/g/sub/a", "/obj/g/sub/output0",
+                     "/obj/g/sub", "/obj/g/hda", "/obj/g/OUT"]
